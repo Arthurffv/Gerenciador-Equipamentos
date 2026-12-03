@@ -1,172 +1,189 @@
-# Gestão de Equipamentos
+# Triagem Solidária — Gestão de Doações
 
-Sistema web para centralizar o cadastro de equipamentos, o controle de calibrações e as
-manutenções (substitui a planilha FOR 0042). Setores: Campo, Laboratório e Vidrarias.
+Plataforma web de **pré-triagem de doações** (UFOP · CS1991 Projeto Integrador II).
+O doador cadastra os itens antes de entregá-los; o operador da campanha aprova, recusa ou encaminha tudo online, e o sistema gera o inventário previsto.
 
-**Stack:** React + TypeScript (Vite, Tailwind) · Node.js + Express + Prisma · PostgreSQL · MinIO · Docker Compose
+- **Repositório:** https://github.com/Arthurffv/Gestao-de-Doacoes-Projeto-Integrador-II
+- **Entrega:** Desenvolvimento e Testes (peso 40%) — 04/12/2026
+- **Tipo de protótipo:** aplicação web (SPA + API REST), responsiva para celular
 
-## Pré-requisitos
+**Stack:** React 19 + TypeScript (Vite) · Node.js 20 + Express + TypeScript · PostgreSQL 16 · Docker Compose (2 containers: `app` e `db`).
 
-- [Node.js](https://nodejs.org) 20.19+ ou 22 LTS
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (aberto e com "Engine running")
-- [Git](https://git-scm.com/download/win)
-- Recomendação (Windows): não deixe a pasta do projeto dentro do OneDrive. Use algo como `C:\dev\`.
+---
 
-## Primeira configuração (uma vez só)
+## Sumário
 
-Rode os comandos no PowerShell, na pasta raiz do projeto.
+1. [Protótipo funcional e requisitos atendidos](#1-protótipo-funcional-e-requisitos-atendidos)
+2. [Instruções de build e instalação](#2-instruções-de-build-e-instalação)
+3. [Estrutura do repositório](#3-estrutura-do-repositório)
+4. [API](#4-api)
+5. [Regras de negócio e segurança](#5-regras-de-negócio-e-segurança)
+6. [Qualidade de código e testes](#6-qualidade-de-código-e-testes)
+7. [Usabilidade para o público-alvo](#7-usabilidade-para-o-público-alvo)
+8. [Fluxo de trabalho no Git](#8-fluxo-de-trabalho-no-git)
+9. [Problemas comuns](#9-problemas-comuns)
 
-**1. Variáveis de ambiente**
-```powershell
-copy .env.example .env
-copy backend\.env.example backend\.env
-```
-Se a porta 5432 do seu computador já estiver em uso, troque `POSTGRES_PORT` no `.env` e a porta
-no `DATABASE_URL` do `backend\.env` (as duas precisam ser iguais).
+---
 
-**2. Banco de dados e storage (Docker)**
-```powershell
-docker compose up -d
-docker compose ps
-```
-O `eqp-postgres` deve ficar *healthy* e o `eqp-minio` *Up*.
+## 1. Protótipo funcional e requisitos atendidos
 
-**3. Backend**
-```powershell
-cd backend
-npm install
-npx prisma migrate dev
-npx tsx scripts/criar-bucket.ts
-```
+Perfis: **Doador** (cria conta sozinho) e **Operador** (criado pelo script de seed).
 
-No `backend\.env`, troque o `JWT_SECRET` por uma frase longa e aleatória (ele assina as sessões de login).
+| Req. | Funcionalidade | Perfil | Onde |
+|---|---|---|---|
+| RF01 | Cadastro e login (bcrypt, JWT de 8 h, aceite dos termos, limite de tentativas) | Doador/Operador | `backend/src/routes/auth.ts` · telas `Login` e `Cadastro` |
+| RF02 | Cadastrar item de doação (só em campanha ativa e dentro do período; alimentos exigem validade) | Doador | `POST /itens` · tela *Cadastrar item* |
+| RF03 | Foto opcional do item (JPEG/PNG, até 5 MB, nome UUID, entrega só por rota autenticada) | Doador | `POST/GET /itens/:id/foto` |
+| RF04 | Listagem e filtros (campanha, status, categoria, estado) com paginação | Operador | `GET /itens` · tela *Painel* |
+| RF05 | Triagem virtual: aprovar, recusar (com motivo), encaminhar a parceiro, marcar recebido | Operador | `PATCH /itens/:id/status` |
+| RF06 | Acompanhar as próprias doações e ver local/horário/instruções de entrega | Doador | `GET /itens` · tela *Minhas doações* |
+| RF07 | Relatório de inventário previsto (JSON) e exportação CSV sem dados do doador | Operador | `GET /relatorios/inventario` |
+| RF08 | Gestão de campanhas e parceiros | Operador | `/campanhas`, `/parceiros` · telas *Campanhas* e *Parceiros* |
+| LGPD | Exclusão da conta (anonimiza nome/e-mail e apaga fotos) | Doador | `DELETE /usuarios/me` |
 
-**3.1. Primeiro administrador**
+**Ciclo do item:** `PENDENTE → APROVADO | RECUSADO | ENCAMINHADO → RECEBIDO`. Qualquer outra transição responde **409**.
 
-O sistema exige login. Crie o primeiro acesso (ainda no `backend`):
-```powershell
-npm run admin -- "Seu Nome" voce@empresa.com "uma-senha-forte"
-```
-Se o e-mail já existir, ele vira administrador, é reativado e a senha é redefinida (serve também para recuperar um acesso perdido). Os demais usuários são criados dentro do sistema, em *Usuários*.
+> A numeração RF/US acima segue o Levantamento de Requisitos da dupla; ajuste se o documento usar outros códigos.
 
-**4. Dados das planilhas**
+## 2. Instruções de build e instalação
 
-As planilhas **não** ficam no GitHub (são dados da empresa). Peça os 3 arquivos `.xlsx` (Campo,
-Laboratório e Vidrarias) a quem já os tem e coloque-os em `backend/dados/`. Depois:
-```powershell
-npx tsx scripts/importar-planilhas.ts --dry          # só confere, não grava
-npx tsx scripts/importar-planilhas.ts                # grava só o que ainda não existe
-npx tsx scripts/importar-planilhas.ts --substituir   # recomeça do zero (pede confirmação)
-```
-O modo padrão **não altera nada que já está no banco**: equipamentos cujo código já existe no setor são pulados, com todo o histórico, certificados e análises. Já o `--substituir` apaga os setores importados (e os arquivos deles no MinIO) antes de importar; use só para recomeçar.
+### Pré-requisitos
 
-**5. Frontend**
-```powershell
-cd ..\frontend
-npm install
+Git, Docker Desktop (com `docker compose`) e, para desenvolvimento, Node.js 20 LTS.
+
+### Opção A — tudo no Docker (recomendada para avaliar)
+
+```bash
+git clone https://github.com/Arthurffv/Gestao-de-Doacoes-Projeto-Integrador-II.git
+cd Gestao-de-Doacoes-Projeto-Integrador-II
+
+cp .env.example .env            # edite as senhas e o JWT_SECRET
+docker compose up --build       # sobe banco + aplicação
+docker compose exec app node dist/seed.js   # cria o operador inicial (1 vez)
 ```
 
-## Rotina diária
+Abra **http://localhost:3000**.
 
-Use dois terminais (abra o sistema por **http://localhost:5173**):
+- Operador: o e-mail e a senha definidos em `OPERADOR_EMAIL` / `OPERADOR_SENHA` no `.env`.
+- Doador: use *Criar conta* na tela de login.
+- Verificação rápida da API: http://localhost:3000/api/v1/health → `{"status":"ok"}`.
 
-```powershell
-# terminal 1 – API (http://localhost:3001)
-cd backend
-npm run dev
+### Opção B — desenvolvimento (recarrega ao salvar)
 
-# terminal 2 – interface (http://localhost:5173)
-cd frontend
-npm run dev
+```bash
+cp .env.example .env
+docker compose up -d db                      # só o banco (porta 127.0.0.1:15432 pelo override)
+cd backend  && npm install && npm run dev    # API em http://localhost:3000
+npm run seed                                 # em outro terminal, dentro de backend/
+cd frontend && npm install && npm run dev    # site em http://localhost:5173
 ```
 
-Docker parado? `docker compose up -d` na raiz.
+> Ajuste a porta em `DATABASE_URL` no `.env` conforme o mapeamento do banco no seu ambiente
+> (o `docker-compose.override.yml` expõe o PostgreSQL em `127.0.0.1:15432`).
+> O Vite repassa `/api` para a porta 3000, então o front funciona sem configuração extra.
 
-## Trabalhando em dupla
+### Variáveis de ambiente (`.env`)
 
-- Antes de começar: `git pull`. Ao terminar: `git add .`, `git commit -m "o que mudou"`, `git push`.
-- Combinem quem mexe em quê. Mudanças em `backend/prisma/schema.prisma` geram uma pasta em
-  `backend/prisma/migrations`: commitem juntas e, quando a outra pessoa puxar, rode `npx prisma migrate dev`.
-- Nunca commitem `.env` nem as planilhas (já estão no `.gitignore`).
-
-## O que o sistema faz hoje
-
-- **Login e perfis de acesso:** *Administrador* faz tudo e gerencia usuários; *Editor* cadastra, edita e exclui; *Leitor* só consulta e abre arquivos. Mudar o perfil ou bloquear alguém vale na hora, mesmo para quem está com o sistema aberto.
-- **Painel:** situação das calibrações e manutenções (em dia, à vencer em 30 dias, vencidos, sem registro), lista dos vencimentos por urgência e quadro por setor.
-- **Cabeçalho:** busca em todos os setores (nome, código, série, modelo, fabricante), sino com os vencimentos e menu do usuário (alterar a própria senha, sair).
-- **Equipamentos:** cadastrar, editar e excluir pelas telas de cada setor (botão *Novo equipamento* e ícones na linha da tabela).
-- **Histórico por equipamento:** na página do equipamento (ícone de olho, ou clique no nome) ficam as **calibrações**, as **manutenções** e as **análises críticas**, cada uma com cadastro, edição e exclusão.
-- **Arquivos:** a calibração aceita o **certificado** e a análise crítica aceita o **documento da análise**. Os arquivos ficam no MinIO e abrem por um link temporário (válido por 5 minutos). Tipos aceitos: PDF, PNG, JPG, DOC/DOCX, XLS/XLSX, até 20 MB. O conteúdo é conferido: arquivo vazio, corrompido ou de outro tipo renomeado (ex.: uma página HTML chamada de `.pdf`) é recusado.
-- Ao excluir um registro (ou o equipamento inteiro), os arquivos dele também são apagados do MinIO.
-
-## Segurança (resumo)
-
-- Senhas são guardadas só como hash (`scrypt`). A sessão fica num cookie `HttpOnly`, que o JavaScript da página não lê.
-- 5 senhas erradas seguidas para o mesmo e-mail bloqueiam o login por 15 minutos.
-- Alterações (criar, editar, excluir, enviar arquivo, sair) só são aceitas quando vêm do endereço do frontend (`FRONTEND_URL`); isso barra outro site de usar a sessão do usuário (CSRF).
-- As datas de calibração, manutenção e análise aceitam de 1990 até hoje; as datas previstas, até 2100. Isso barra erros de digitação no ano.
-- Os arquivos do MinIO nunca são públicos: só abrem por links temporários que a API gera para quem está logado.
-- **Limite conhecido:** *Sair* apaga o cookie do navegador, mas o token em si continua válido até expirar (`SESSAO_HORAS`, padrão 8 h). Se um token vazasse, bloquear o usuário em *Usuários* o invalida na hora.
-- **Em produção:** use HTTPS (com `NODE_ENV=production` o cookie passa a exigir HTTPS), defina `JWT_SECRET`, `FRONTEND_URL` no backend e `VITE_API_URL` no build do frontend, e troque as credenciais padrão do MinIO.
-
-## API
-
-Base: `http://localhost:3001/api`. Erros voltam como `{ "erro": "...", "detalhes": [{ "campo", "mensagem" }] }`.
-Tudo exige login (cookie), exceto `/saude` e `/auth/login`. Consultar (GET) vale para qualquer perfil; criar, editar e excluir exigem Editor ou Administrador.
-
-| Método | Rota | O que faz |
-|--------|------|-----------|
-| POST | `/auth/login`, `/auth/logout` | Entra / sai |
-| GET | `/auth/eu` | Quem está logado |
-| PUT | `/auth/senha` | Troca a própria senha |
-| GET / POST | `/usuarios` | Lista / cria usuário (só Administrador) |
-| PUT | `/usuarios/:id` | Edita, muda perfil, bloqueia ou redefine a senha (só Administrador) |
-| GET | `/dashboard` | Contagens, vencimentos e quadro por setor |
-| GET | `/busca?q=` | Busca global de equipamentos |
-| GET | `/setores/:setor/equipamentos` | Lista do setor (`campo`, `laboratorio`, `vidrarias`) com situações calculadas |
-| POST | `/setores/:setor/equipamentos` | Cria equipamento |
-| GET / PUT / DELETE | `/equipamentos/:id` | Detalhe com histórico / edita / exclui |
-| POST | `/equipamentos/:id/calibracoes` | Cria calibração |
-| PUT / DELETE | `/calibracoes/:id` | Edita / exclui |
-| POST / GET / DELETE | `/calibracoes/:id/certificado` | Envia (multipart, campo `arquivo`) / devolve `{ url }` / remove |
-| POST | `/equipamentos/:id/manutencoes` | Cria manutenção |
-| PUT / DELETE | `/manutencoes/:id` | Edita / exclui |
-| POST | `/equipamentos/:id/analises-criticas` | Cria análise crítica |
-| PUT / DELETE | `/analises-criticas/:id` | Edita / exclui |
-| POST / GET / DELETE | `/analises-criticas/:id/arquivo` | Envia / devolve `{ url }` / remove |
-
-## Já tinha o projeto rodando? Depois de dar `git pull`
-
-```powershell
-cd backend
-npm install
-npx prisma migrate dev
-npm run admin -- "Seu Nome" voce@empresa.com "uma-senha-forte"
-```
-
-- As migrations novas adicionam o arquivo da análise crítica e a tabela de usuários.
-- No `backend\.env`, acrescente as linhas novas do `backend\.env.example`: `JWT_SECRET` (obrigatória para valer como segredo de verdade), `SESSAO_HORAS`, `FRONTEND_URL` e as `MINIO_*` (os padrões funcionam com o Docker do projeto, mas o backend agora lê o `.env`).
-- O comando `npm run admin` cria o primeiro administrador. Sem ele ninguém consegue entrar.
-- O bucket do MinIO é criado sozinho quando a API inicia.
-
-## Endereços úteis
-
-| O quê | Endereço |
+| Variável | Uso |
 |---|---|
-| Interface (entre por **localhost**, não por 127.0.0.1) | http://localhost:5173 |
-| API (teste) | http://localhost:3001/api/saude |
-| Console do MinIO | http://localhost:9001 (`minioadmin` / `minioadmin123`) |
-| Prisma Studio (ver o banco) | `cd backend` e `npx prisma studio` → http://localhost:5555 |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | credenciais do PostgreSQL |
+| `PORT` | porta da aplicação (padrão 3000) |
+| `JWT_SECRET` | segredo de assinatura do token — use uma frase longa e aleatória |
+| `CORS_ORIGIN` | origem permitida (em dev: `http://localhost:5173`) |
+| `DATABASE_URL` | só para rodar o back-end fora do Docker |
+| `OPERADOR_NOME`, `OPERADOR_EMAIL`, `OPERADOR_SENHA` | operador criado pelo seed (senha com 8+ caracteres) |
 
-## Problemas comuns
+O `.env` **não** vai para o Git (está no `.gitignore`).
 
-- **`Cannot connect to the Docker daemon`**: abra o Docker Desktop.
-- **`port is already allocated`**: troque `POSTGRES_PORT` (veja o passo 1) e rode `docker compose up -d` de novo.
-- **Prisma `P1000/P1001`**: confira se a porta do `backend\.env` é a mesma do `.env` da raiz e se o Postgres está *healthy*.
-- **Prisma `P1012 DATABASE_URL not found`**: o `backend\.env` não existe ou está vazio.
-- **Página mostra "Não foi possível conectar à API"**: o `npm run dev` do backend não está rodando.
-- **`npm` bloqueado no PowerShell**: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-- **Ao enviar arquivo: "Armazenamento de arquivos indisponível"**: o MinIO não está rodando. Suba com `docker compose up -d` e confira com `docker compose ps`.
-- **Validar o código do backend sem rodar:** `cd backend` e `npm run typecheck`.
-- **Faço login mas ao recarregar a página volto para o login:** abra o sistema por `http://localhost:5173` (e não `127.0.0.1`) e confira se o `FRONTEND_URL` do `backend\.env` inclui o endereço que você usa.
-- **Perdi o acesso de administrador:** `cd backend` e `npm run admin -- "Nome" email "nova-senha"` redefine a senha e devolve o perfil de administrador.
+### Recriar o banco do zero
+
+O `db/init.sql` só roda quando o volume está vazio:
+
+```bash
+docker compose down -v && docker compose up --build
+```
+
+## 3. Estrutura do repositório
+
+```
+backend/     API REST (Express + TypeScript). src/routes/ = uma rota por arquivo
+frontend/    SPA React (Vite). Em produção é servida pelo próprio back-end
+db/init.sql  Schema (4 tabelas, enums e constraints) + dados de exemplo
+Dockerfile   Build em 3 etapas: compila front, compila back e gera a imagem "app"
+docker-compose.yml           app + db (produção)
+docker-compose.override.yml  só em desenvolvimento: abre a porta do banco em 127.0.0.1
+TAREFAS.md   Quadro de tarefas da dupla
+```
+
+Modelo de dados: `usuario`, `campanha`, `parceiro`, `item_doacao`. Regras também garantidas no banco (`CHECK`): quantidade entre 1 e 9999, alimento com validade, item `ENCAMINHADO` com parceiro.
+
+## 4. API
+
+Base: `/api/v1`. Erros sempre no formato `{ "erro": { "codigo": "...", "mensagem": "..." } }`.
+
+| Método e rota | Acesso | Descrição |
+|---|---|---|
+| `GET /health` | público | verifica API e banco |
+| `POST /auth/register` · `POST /auth/login` | público | cria doador · devolve JWT |
+| `GET /usuarios/me` · `DELETE /usuarios/me` | autenticado · doador | dados da sessão · anonimizar conta |
+| `GET /campanhas` | autenticado | doador vê só ativas; operador vê todas |
+| `POST /campanhas` · `PATCH /campanhas/:id` | operador | cria · edita |
+| `GET /parceiros` · `POST /parceiros` | operador | lista · cadastra |
+| `POST /itens` | doador | cadastra item |
+| `GET /itens` | doador / operador | doador: só os seus; operador: todos com filtros `campanhaId`, `status`, `categoria`, `estado`, `page`, `pageSize` |
+| `GET /itens/:id` · `DELETE /itens/:id` | dono ou operador · dono | detalhe · exclui (só `PENDENTE`) |
+| `POST /itens/:id/foto` · `GET /itens/:id/foto` | dono · dono ou operador | envia · baixa a foto |
+| `PATCH /itens/:id/status` | operador | triagem com transições validadas |
+| `GET /relatorios/inventario?formato=csv\|json` | operador | inventário previsto / exportação |
+
+## 5. Regras de negócio e segurança
+
+- Transição de status com `UPDATE ... WHERE id = $1 AND status = 'PENDENTE'`; sem linhas alteradas → **409** (impede dois operadores decidirem o mesmo item).
+- Item só entra em campanha ativa e dentro do período; alimento exige validade e não aceita data vencida.
+- Doador só acessa os próprios itens: item de outro doador responde **404** (não 403).
+- Rotas de operador usam `autenticar` + `exigirPerfil('OPERADOR')`.
+- O CSV **não contém dados do doador** (UTF-8 com BOM, separador `;`) e neutraliza injeção de fórmula.
+- Foto validada por tipo, tamanho e assinatura do arquivo; nome gerado (UUID).
+- SQL sempre parametrizado (`$1`, `$2`...); validação de entrada com Zod.
+- Senhas com bcrypt, limite de tentativas em login e cadastro, cabeçalhos de segurança HTTP.
+- Segredos apenas no `.env`.
+
+## 6. Qualidade de código e testes
+
+- **TypeScript** no front e no back, com `strict`; lint do front com `oxlint` (`cd frontend && npm run lint`).
+- Uma rota por arquivo, tratamento de erros centralizado (`errors.ts`) e regras de acesso em middlewares reutilizáveis.
+- Schema com enums e `CHECK` constraints: o banco recusa estados inválidos mesmo se a API falhar.
+- **Testes automatizados:** _(preencher após implementar — ver abaixo)_
+
+```bash
+cd backend
+npm test        # Vitest + Supertest: transições de status, permissões e validações
+```
+
+Casos que os testes devem cobrir (tarefa B12): `PENDENTE → APROVADO/RECUSADO/ENCAMINHADO`, `→ RECEBIDO`, transição inválida = 409, `ENCAMINHADO` sem parceiro = 400, doador acessando item alheio = 404, doador em rota de operador = 403, alimento sem validade = 400.
+
+## 7. Usabilidade para o público-alvo
+
+- Fluxo curto para o doador: criar conta → escolher campanha → cadastrar item → ver status e instruções de entrega, com a mensagem "Item enviado para pré-triagem".
+- Painel do operador com filtros, ações em um clique (aprovar / recusar com motivo / encaminhar / marcar recebido) e botão de exportar CSV.
+- Layout responsivo (mobile-first), estados de carregando, erro e vazio, e atributos ARIA nos controles principais.
+- Teste de usabilidade com 3 a 5 pessoas e PoC com organizador de campanha: _(preencher com data, nº de participantes e principais achados)_.
+
+## 8. Fluxo de trabalho no Git
+
+- Branch `main` protegida; uma branch por tarefa (`feat/...`, `fix/...`).
+- Commits curtos no imperativo: `feat: cadastra item de doação`.
+- Todo Pull Request é revisado pela outra pessoa da dupla antes do merge.
+
+## 9. Problemas comuns
+
+| Sintoma | Solução |
+|---|---|
+| `Variável de ambiente ausente` | copie `.env.example` para `.env` |
+| `ECONNREFUSED` no banco | suba o banco: `docker compose up -d db` e confira a porta em `DATABASE_URL` |
+| Porta 3000 ou 5432 ocupada | feche o programa que a usa ou troque a porta no `.env`/compose |
+| Mudei o `init.sql` e nada mudou | recrie o banco (`docker compose down -v`) |
+
+---
+
+**Autores:** Arthur e Ronald · UFOP — CS1991 Projeto Integrador II
