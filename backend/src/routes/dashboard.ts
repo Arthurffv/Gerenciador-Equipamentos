@@ -8,10 +8,6 @@ export const dashboardRouter = Router();
 type Contagem = Record<SituacaoPrazo, number>;
 const contagemVazia = (): Contagem => ({ VENCIDO: 0, A_VENCER: 0, NAO_VENCIDO: 0, SEM_REGISTRO: 0, NAO_PRECISA: 0, OBSOLETO: 0 });
 
-/**
- * Resumo para o painel e para o sino de notificações: contagens por situação,
- * quadro por setor e a lista de vencimentos (vencidos e a vencer) em ordem de urgência.
- */
 dashboardRouter.get("/dashboard", async (_req, res) => {
   const itens = await equipamentosComUltimos();
   const agora = new Date();
@@ -70,7 +66,7 @@ dashboardRouter.get("/dashboard", async (_req, res) => {
     }
   }
 
-  vencimentos.sort((a, b) => a.dias - b.dias); // os mais atrasados primeiro
+  vencimentos.sort((a, b) => a.dias - b.dias);
 
   res.json({
     totais,

@@ -5,7 +5,6 @@ import type { Painel } from "../../api/painel";
 import { useFecharFora } from "../../hooks/useFecharFora";
 import { textoPrazo } from "../dashboard/prazo";
 
-/** Sino com o número de vencimentos (calibração e manutenção vencidas ou a vencer) e os mais urgentes. */
 export default function Notificacoes({ painel }: { painel: Painel | null }) {
   const raiz = useRef<HTMLDivElement>(null);
   const [aberto, setAberto] = useState(false);

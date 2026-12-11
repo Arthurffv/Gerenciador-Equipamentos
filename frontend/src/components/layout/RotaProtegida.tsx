@@ -1,7 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/contexto";
 
-/** Só deixa passar quem está logado (e, com `somenteAdmin`, quem é administrador). */
 export default function RotaProtegida({ somenteAdmin = false }: { somenteAdmin?: boolean }) {
   const { usuario, carregando, ehAdmin } = useAuth();
   const local = useLocation();

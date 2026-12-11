@@ -1,4 +1,4 @@
-import "./config"; // precisa ser o primeiro import: carrega o .env
+import "./config"; // tem que ser o primeiro import
 import express from "express";
 import cors from "cors";
 import { config } from "./config";
@@ -15,15 +15,14 @@ import { dashboardRouter } from "./routes/dashboard";
 import { usuariosRouter } from "./routes/usuarios";
 
 const app = express();
-app.use(cors({ origin: config.frontendOrigens, credentials: true })); // credentials: o navegador envia o cookie de sessão
-app.use(exigirOrigemConfiavel); // depois do CORS: recusa alteração vinda de outro site
+app.use(cors({ origin: config.frontendOrigens, credentials: true }));
+app.use(exigirOrigemConfiavel);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/saude", (_req, res) => {
   res.json({ ok: true });
 });
 
-// Login e logout são públicos. Todo o resto exige sessão; criar/editar/excluir exige Editor ou Administrador.
 app.use("/api/auth", authRouter);
 app.use(
   "/api",
@@ -45,6 +44,6 @@ app.use(tratarErros);
 
 app.listen(config.port, () => {
   console.log(`API rodando em http://localhost:${config.port}`);
-  // Não derruba a API se o MinIO estiver fora: só os endpoints de arquivo ficam indisponíveis.
+  // se o minio estiver fora a api sobe mesmo assim
   garantirBucket().catch((err) => console.warn("MinIO indisponível — upload/download de arquivos não vai funcionar:", err.message));
 });

@@ -1,6 +1,5 @@
 import { HttpError } from "./erros";
 
-// slug da URL -> valor do enum Setor no banco
 export const SETORES = {
   campo: "CAMPO",
   laboratorio: "LABORATORIO",

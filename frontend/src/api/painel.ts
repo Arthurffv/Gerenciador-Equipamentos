@@ -13,9 +13,9 @@ export type Vencimento = {
   equipamentoId: string;
   codigo: string;
   nome: string;
-  setor: string; // slug: campo, laboratorio, vidrarias
+  setor: string;
   tipo: "CALIBRACAO" | "MANUTENCAO";
-  data: string; // "2026-11-20"
+  data: string;
   dias: number; // negativo = atrasado
   situacao: "VENCIDO" | "A_VENCER";
 };

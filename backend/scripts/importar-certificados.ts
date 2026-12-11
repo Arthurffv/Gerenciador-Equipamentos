@@ -1,4 +1,4 @@
-import "../src/config"; // carrega o backend/.env
+import "../src/config";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -8,23 +8,8 @@ import { maisRecentePrimeiro } from "../src/consultas";
 import { TIPOS_PERMITIDOS, conteudoCombinaComExtensao, enviarArquivo, garantirBucket, removerArquivos } from "../src/storage";
 import { contar, gerarCsv, listarCertificados, planejar, type Acao, type EquipamentoBanco, type Linha } from "./lib/certificados";
 
-/**
- * Anexa em lote os certificados de uma pasta às calibrações dos equipamentos.
- *
- * Estrutura esperada (a mesma das pastas VIDRARIAS):
- *   <pasta>/<tipo>/[<capacidade>/]<CÓDIGO>/[Obsoleto/]<CÓDIGO> - Certificado.pdf
- *
- * Uso (dentro da pasta backend):
- *   npx tsx scripts/importar-certificados.ts "C:\caminho\VIDRARIAS" --dry     -> só mostra o que faria
- *   npx tsx scripts/importar-certificados.ts "C:\caminho\VIDRARIAS"           -> anexa de verdade
- *
- * Opções:
- *   --setor CAMPO|LABORATORIO|VIDRARIAS   (se omitida, é deduzida do nome da pasta)
- *   --substituir                          troca certificados que já estão anexados
- *
- * O certificado vai para a calibração MAIS RECENTE do equipamento (a que aparece na tabela).
- * É seguro rodar de novo: quem já tem certificado é pulado.
- */
+// uso: npx tsx scripts/importar-certificados.ts "C:\pasta\VIDRARIAS" [--dry] [--setor X] [--substituir]
+// anexa na calibração mais recente; quem já tem certificado é pulado
 
 const SETORES = ["CAMPO", "LABORATORIO", "VIDRARIAS"] as const;
 type Setor = (typeof SETORES)[number];
@@ -60,7 +45,6 @@ function setorEscolhido(pasta: string): Setor {
   throw new Error("Não consegui deduzir o setor pelo nome da pasta. Acrescente --setor CAMPO, LABORATORIO ou VIDRARIAS.");
 }
 
-/** Mesmas conferências da API: arquivo vazio, grande demais ou corrompido/renomeado. */
 function validar(a: Acao): Buffer {
   const dados = fs.readFileSync(a.arquivo.caminho);
   if (dados.length === 0) throw new Error("o arquivo está vazio");
@@ -74,7 +58,7 @@ async function anexar(a: Acao, dados: Buffer) {
     ? await prisma.calibracao.findUnique({ where: { id: a.calibracaoId }, select: { certificadoKey: true } })
     : null;
 
-  // mesmo padrão de chave da API: calibracoes/<equipamento>/<calibração>/<uuid>.<ext>
+  // mesma chave que a api usa
   const chave = `calibracoes/${a.equipamentoId}/${a.calibracaoId}/${randomUUID()}${a.arquivo.ext}`;
   await enviarArquivo(chave, dados, TIPOS_PERMITIDOS[a.arquivo.ext]);
   try {
@@ -83,7 +67,7 @@ async function anexar(a: Acao, dados: Buffer) {
       data: { certificadoKey: chave, certificadoNome: a.arquivo.nome, certificadoUrl: null },
     });
   } catch (err) {
-    await removerArquivos([chave]); // não deixa arquivo órfão no MinIO
+    await removerArquivos([chave]);
     throw err;
   }
   await removerArquivos([anterior?.certificadoKey]);
@@ -116,7 +100,6 @@ async function main() {
 
   const { acoes, linhas } = planejar(arquivos, equipamentos, { substituir }, ignorados);
 
-  // confere os arquivos antes de enviar (também no ensaio)
   const validos: { acao: Acao; dados: Buffer }[] = [];
   for (const acao of acoes) {
     try {
@@ -142,14 +125,13 @@ async function main() {
         if (linha) Object.assign(linha, { status: "ERRO", detalhe: msg });
         if (msg.includes("indisponível")) {
           console.error("\nO MinIO não respondeu. Confira se o Docker está rodando (docker compose up -d) e rode de novo.");
-          break; // quem já foi anexado fica; o resto entra na próxima rodada
+          break;
         }
       }
     }
   }
 
-  // relatório
-  const pastaRelatorio = path.resolve(process.cwd(), "dados"); // dados/ já está no .gitignore
+  const pastaRelatorio = path.resolve(process.cwd(), "dados");
   fs.mkdirSync(pastaRelatorio, { recursive: true });
   const relatorio = path.join(pastaRelatorio, `relatorio-certificados-${setor.toLowerCase()}.csv`);
   fs.writeFileSync(relatorio, gerarCsv(linhas as Linha[]), "utf8");

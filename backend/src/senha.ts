@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 const scrypt = promisify(scryptCallback) as (senha: string, salt: Buffer, tamanho: number) => Promise<Buffer>;
 
-/** Formato guardado no banco: scrypt$<salt>$<hash> (ambos em base64). Nunca se guarda a senha. */
+// formato: scrypt$salt$hash
 export async function gerarHash(senha: string): Promise<string> {
   const salt = randomBytes(16);
   const hash = await scrypt(senha, salt, 64);
@@ -18,5 +18,4 @@ export async function conferirSenha(senha: string, guardado: string): Promise<bo
   return timingSafeEqual(calculado, esperado);
 }
 
-/** Usado quando o e-mail não existe, para o tempo de resposta não revelar quais e-mails estão cadastrados. */
 export const hashFalso = gerarHash("senha-que-ninguem-usa");

@@ -18,7 +18,6 @@ type Props = {
   equipamentoId: string;
   inicial: CalibracaoDetalhe | null;
   onFechar: () => void;
-  /** `aviso` vem preenchido se a calibração foi salva mas o certificado falhou. */
   onSalvo: (aviso?: string) => void;
 };
 

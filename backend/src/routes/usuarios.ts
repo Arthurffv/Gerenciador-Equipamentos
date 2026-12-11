@@ -31,13 +31,13 @@ usuariosRouter.post("/", async (req, res) => {
   res.status(201).json(serializar(criado));
 });
 
-// Não há exclusão: desative o usuário (some do login, mas o registro continua).
+// não tem delete, só desativa
 usuariosRouter.put("/:id", async (req, res) => {
   const { senha, ...dados } = usuarioAtualizar.parse(req.body);
   const atual = await prisma.usuario.findUnique({ where: { id: req.params.id } });
   if (!atual) throw new HttpError(404, "Usuário não encontrado");
 
-  // Evita o administrador se trancar para fora do sistema.
+  // não deixa o admin se trancar fora
   if (atual.id === req.usuario!.id && ((dados.papel && dados.papel !== atual.papel) || dados.ativo === false)) {
     throw new HttpError(400, "Você não pode mudar o próprio perfil nem desativar a si mesmo");
   }

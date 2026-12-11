@@ -19,7 +19,7 @@ declare global {
 const NIVEL: Record<Papel, number> = { LEITOR: 1, EDITOR: 2, ADMIN: 3 };
 
 const opcoesCookie = {
-  httpOnly: true, // o JavaScript da página não consegue ler o token
+  httpOnly: true,
   sameSite: "lax" as const,
   secure: config.auth.seguro,
   path: "/",
@@ -42,10 +42,7 @@ export function encerrarSessao(res: Response) {
   res.clearCookie(config.auth.cookie, opcoesCookie);
 }
 
-/**
- * Exige sessão válida. O usuário é buscado no banco a cada requisição, então desativar
- * alguém ou mudar o perfil dele vale imediatamente (não espera o token expirar).
- */
+// busca o usuário a cada request pra desativação/troca de perfil valer na hora
 export const exigirLogin: RequestHandler = async (req, _res, next) => {
   const token = lerCookie(req, config.auth.cookie);
   if (!token) throw new HttpError(401, "Faça login para continuar");
@@ -64,7 +61,6 @@ export const exigirLogin: RequestHandler = async (req, _res, next) => {
   next();
 };
 
-/** Exige pelo menos este perfil (LEITOR < EDITOR < ADMIN). Use depois de exigirLogin. */
 export const exigirPapel =
   (minimo: Papel): RequestHandler =>
   (req, _res, next) => {
@@ -74,18 +70,12 @@ export const exigirPapel =
     next();
   };
 
-/** Consultar (GET) vale para qualquer perfil; criar, editar e excluir exigem Editor ou Administrador. */
 export const exigirEscrita: RequestHandler = (req, res, next) => {
   if (req.method === "GET" || req.method === "HEAD") return next();
   return exigirPapel("EDITOR")(req, res, next);
 };
 
-/**
- * Proteção contra CSRF: requisição que altera dados e que o navegador marca como vinda de outro site é recusada.
- * O cookie SameSite=Lax já barra a maioria, mas o upload (multipart) é uma "requisição simples" que dispensa o CORS
- * e pode partir de outra porta do mesmo site. Sem cabeçalho Origin (curl, scripts) a requisição passa: só o navegador
- * pode ser enganado a usar o cookie do usuário.
- */
+// upload multipart não passa pelo preflight do CORS, então barra origem de fora aqui
 export const exigirOrigemConfiavel: RequestHandler = (req, _res, next) => {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
   const origem = req.headers.origin;
@@ -93,13 +83,10 @@ export const exigirOrigemConfiavel: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// ───────────── Limite de tentativas de login ─────────────
-
 const MAX_FALHAS = 5;
 const JANELA_MS = 15 * 60_000;
 const falhas = new Map<string, { quantidade: number; desde: number }>();
 
-/** Lança 429 se este e-mail/IP já errou a senha vezes demais. */
 export function verificarTentativas(chave: string) {
   const f = falhas.get(chave);
   if (!f) return;

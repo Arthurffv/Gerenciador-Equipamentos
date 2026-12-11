@@ -9,7 +9,6 @@ import { textoPrazo } from "../components/dashboard/prazo";
 
 const rotuloSetor = (slug: string) => setores.find((s) => s.slug === slug)?.label ?? slug;
 
-/** Número em vermelho/âmbar quando há pendência; cinza quando zero. */
 function Numero({ valor, tom }: { valor: number; tom: "vermelho" | "ambar" | "neutro" }) {
   const cor = valor === 0 || tom === "neutro" ? "text-slate-500" : tom === "vermelho" ? "font-bold text-red-600" : "font-bold text-amber-700";
   return <span className={cor}>{valor}</span>;

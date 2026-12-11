@@ -8,7 +8,6 @@ type ModalProps = {
   largura?: string;
 };
 
-/** Usa o <dialog> nativo: já traz foco preso, tecla Esc e leitura correta por leitores de tela. */
 export default function Modal({ titulo, onFechar, children, largura = "max-w-2xl" }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -21,7 +20,7 @@ export default function Modal({ titulo, onFechar, children, largura = "max-w-2xl
     <dialog
       ref={ref}
       onClose={onFechar}
-      onClick={(e) => e.target === ref.current && ref.current?.close()} // clique no fundo escuro
+      onClick={(e) => e.target === ref.current && ref.current?.close()} // clique fora fecha
       aria-label={titulo}
       className={`w-[calc(100%-2rem)] ${largura} overflow-hidden rounded-2xl bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/40`}
     >

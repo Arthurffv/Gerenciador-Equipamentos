@@ -1,7 +1,5 @@
 import ExcelJS from "exceljs";
 
-// ───────────── Tipos ─────────────
-
 export type SetorChave = "CAMPO" | "LABORATORIO" | "VIDRARIAS";
 export type QualificacaoChave = "CRITICO" | "NAO_CRITICO";
 export type StatusChave = "USO" | "FORA_DE_USO" | "MANUTENCAO" | "OBSOLETO";
@@ -46,8 +44,6 @@ export type ResultadoLeitura = {
   avisos: string[];
 };
 
-// ───────────── Utilitários ─────────────
-
 const norm = (s: unknown) =>
   String(s ?? "")
     .normalize("NFD")
@@ -56,7 +52,6 @@ const norm = (s: unknown) =>
     .trim()
     .toLowerCase();
 
-/** Valor "cru" de uma célula: resolve fórmulas, rich text, links e erros (#REF!). */
 function valorCelula(cell: ExcelJS.Cell): unknown {
   let v: unknown = cell.value;
   if (v && typeof v === "object" && !(v instanceof Date)) {
@@ -65,7 +60,7 @@ function valorCelula(cell: ExcelJS.Cell): unknown {
     if ("result" in o) v = o.result;
     else if (Array.isArray(o.richText)) v = (o.richText as { text: string }[]).map((r) => r.text).join("");
     else if ("text" in o) v = o.text;
-    if (v && typeof v === "object" && !(v instanceof Date)) return null; // ex.: erro dentro de fórmula
+    if (v && typeof v === "object" && !(v instanceof Date)) return null;
   }
   return v ?? null;
 }
@@ -81,7 +76,7 @@ function texto(v: unknown): string | null {
 
 function data(v: unknown): Date | null {
   if (!(v instanceof Date) || isNaN(v.getTime())) return null;
-  // Células vazias de fórmula viram 1899/1900: descartamos datas antes de 1990
+  // célula vazia com fórmula vem como 1899/1900
   return v.getFullYear() < 1990 ? null : v;
 }
 
@@ -154,8 +149,6 @@ class Avisos {
   }
 }
 
-// ───────────── Leitura de um arquivo (3 abas) ─────────────
-
 export async function lerArquivo(setor: SetorChave, caminho: string): Promise<ResultadoLeitura> {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(caminho);
@@ -168,7 +161,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
 
   const avisos = new Avisos();
 
-  // ── GERAL ──
+  // aba geral
   const geral = aba("geral");
   const mg = mapearColunas(geral, {
     nome: (h) => h === "equipamento",
@@ -187,7 +180,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
 
   for (const l of linhas(geral, mg.linhaCabecalho, mg.cols)) {
     const codigo = codigoLimpo(l.get("codigo"));
-    if (!codigo) continue; // linha vazia / fórmula sobrando
+    if (!codigo) continue;
 
     const nome = texto(l.get("nome")) ?? "(sem nome)";
     if (vistos.has(codigo)) {
@@ -217,7 +210,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
 
   const codigosConhecidos = new Set(equipamentos.map((e) => e.codigo));
 
-  // ── CALIBRAÇÃO ──
+  // aba calibração
   const cal = aba("calibra");
   const mc = mapearColunas(cal, {
     codigo: (h) => h === "codigo",
@@ -244,7 +237,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
 
     const numeroCertificado = texto(l.get("certificado"));
     const dataCalibracao = data(l.get("ultima"));
-    if (!dataCalibracao && !numeroCertificado) continue; // sem calibração registrada
+    if (!dataCalibracao && !numeroCertificado) continue;
 
     const chave = `${codigo}|${dataCalibracao?.toISOString()}|${numeroCertificado}`;
     if (chavesCal.has(chave)) {
@@ -266,7 +259,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
     });
   }
 
-  // ── MANUTENÇÃO ──
+  // aba manutenção
   const man = aba("manuten");
   const mm = mapearColunas(man, {
     codigo: (h) => h === "codigo",
@@ -287,7 +280,7 @@ export async function lerArquivo(setor: SetorChave, caminho: string): Promise<Re
     }
 
     const dataManutencao = data(l.get("ultima"));
-    if (!dataManutencao) continue; // sem manutenção registrada
+    if (!dataManutencao) continue;
 
     const chave = `${codigo}|${dataManutencao.toISOString()}`;
     if (chavesMan.has(chave)) {

@@ -2,7 +2,6 @@ import { X } from "lucide-react";
 
 type AvisoProps = { tipo?: "erro" | "info"; children: string; onFechar: () => void };
 
-/** Faixa de aviso dispensável (falha ao excluir, arquivo que não subiu...). */
 export default function Aviso({ tipo = "erro", children, onFechar }: AvisoProps) {
   const cor = tipo === "erro" ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-800";
   return (

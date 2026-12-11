@@ -8,12 +8,7 @@ const consulta = z.object({ q: z.string().trim().min(2, "Digite pelo menos 2 let
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/**
- * Busca global (cabeçalho): nome, código, série, modelo, fabricante ou amostrador, em todos os setores.
- * Compara em memória, sem acento e sem diferenciar maiúsculas (igual ao filtro das tabelas), e sem os
- * curingas do SQL (% e _) que a busca do banco trataria como "qualquer coisa". Para algumas centenas
- * de equipamentos isso é instantâneo; se passar de alguns milhares, vale mover para o banco (extensão unaccent).
- */
+// filtra em memória pra ignorar acento. se a base crescer muito, passar pro banco (unaccent)
 buscaRouter.get("/busca", async (req, res) => {
   const { q } = consulta.parse(req.query);
   const termo = semAcento(q);

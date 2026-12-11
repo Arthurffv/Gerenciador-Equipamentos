@@ -1,6 +1,5 @@
 import { useEffect, type RefObject } from "react";
 
-/** Fecha um menu/popover ao clicar fora dele ou apertar Esc. */
 export function useFecharFora(ref: RefObject<HTMLElement | null>, aberto: boolean, fechar: () => void) {
   useEffect(() => {
     if (!aberto) return;

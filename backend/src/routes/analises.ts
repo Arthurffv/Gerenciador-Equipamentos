@@ -34,7 +34,6 @@ analisesRouter.delete("/analises-criticas/:id", async (req, res) => {
   res.status(204).end();
 });
 
-// Documento da análise: POST/GET/DELETE /api/analises-criticas/:id/arquivo
 rotasDeArquivo(analisesRouter, {
   pasta: "analises",
   colecao: "analises-criticas",

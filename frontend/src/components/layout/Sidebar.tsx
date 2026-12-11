@@ -11,7 +11,6 @@ function SetorMenu({ setor, onNavigate }: { setor: Setor; onNavigate: () => void
   const { pathname } = useLocation();
   const Icon = setor.icon;
 
-  // Já nasce aberto se a página atual pertence a este setor
   const [expanded, setExpanded] = useState(pathname.startsWith(`/${setor.slug}/`));
 
   return (
@@ -62,14 +61,12 @@ type SidebarProps = {
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const { ehAdmin } = useAuth();
 
-  // Em telas pequenas, fecha o menu ao navegar
   const handleNavigate = () => {
     if (window.innerWidth < 1024) onClose();
   };
 
   return (
     <>
-      {/* Overlay (mobile) */}
       {open && (
         <div
           className="fixed inset-0 z-30 bg-black/40 lg:hidden"
@@ -83,7 +80,6 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           rounded-br-[2rem] bg-brand shadow-xl lg:static lg:z-auto lg:shadow-none`}
         aria-label="Menu principal"
       >
-        {/* Logo: versão branca sobre o fundo azul do menu */}
         <div className="relative flex h-32 shrink-0 items-center justify-center border-b border-white/15 px-6">
           <button
             type="button"

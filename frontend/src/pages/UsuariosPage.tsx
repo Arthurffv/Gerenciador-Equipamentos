@@ -13,7 +13,7 @@ const coresPapel = { ADMIN: "bg-brand/10 text-brand", EDITOR: "bg-sky-100 text-s
 export default function UsuariosPage() {
   const { usuario: eu } = useAuth();
   const { dados, carregando, erro, recarregar } = useCarregar("usuarios", (s) => listarUsuarios(s));
-  // undefined = fechado; null = novo; objeto = editando
+  // undefined = fechado, null = novo
   const [formulario, setFormulario] = useState<UsuarioAdm | null | undefined>(undefined);
 
   const colunas: Coluna<UsuarioAdm>[] = [

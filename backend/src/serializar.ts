@@ -1,7 +1,6 @@
 import type { AnaliseCritica, Calibracao, Equipamento, Manutencao } from "@prisma/client";
 import { proximaData, situacaoCalibracao, situacaoManutencao } from "./status";
 
-/** Data sem hora: "2026-05-04" (evita problemas de fuso no navegador). */
 export const dia = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
 export function serializarEquipamentoBase(e: Equipamento) {
@@ -21,8 +20,7 @@ export function serializarEquipamentoBase(e: Equipamento) {
   };
 }
 
-// As chaves internas do MinIO (certificadoKey / arquivoKey) nunca saem da API:
-// o front só sabe se existe arquivo e qual o nome; o link vem de GET .../certificado ou .../arquivo.
+// a chave do minio não vai pro front
 
 export function serializarCalibracao(c: Calibracao) {
   return {
@@ -32,8 +30,8 @@ export function serializarCalibracao(c: Calibracao) {
     faixaCalibracao: c.faixaCalibracao,
     dataCalibracao: dia(c.dataCalibracao),
     intervaloMeses: c.intervaloMeses,
-    proximaCalibracao: dia(c.proximaCalibracao), // o que foi gravado (usado no formulário)
-    proximaCalibracaoPrevista: dia(proximaData(c.dataCalibracao, c.proximaCalibracao, c.intervaloMeses)), // gravada ou calculada
+    proximaCalibracao: dia(c.proximaCalibracao),
+    proximaCalibracaoPrevista: dia(proximaData(c.dataCalibracao, c.proximaCalibracao, c.intervaloMeses)),
     erroMaximo: c.erroMaximo,
     normasReferencia: c.normasReferencia,
     laboratorio: c.laboratorio,
@@ -75,7 +73,6 @@ type EquipamentoComHistorico = Equipamento & {
   analisesCriticas: AnaliseCritica[];
 };
 
-/** Equipamento com todo o histórico (tela de detalhe). Os arrays já devem vir ordenados da consulta. */
 export function serializarDetalhe(e: EquipamentoComHistorico) {
   const ultimaCal = e.calibracoes[0] ?? null;
   const ultimaMan = e.manutencoes[0] ?? null;

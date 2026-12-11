@@ -1,18 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** Tipos aceitos como certificado (o storage aceita outros, mas certificado é PDF ou imagem). */
 export const EXTENSOES_CERTIFICADO = new Set([".pdf", ".png", ".jpg", ".jpeg"]);
 
 const IGNORAR_NOMES = new Set(["thumbs.db", "desktop.ini", ".ds_store"]);
 
-// ───────────── Códigos ─────────────
-
-/** "AQPA 117", "aqpa-117" e "AQPA117" viram todos "AQPA117". */
+// "AQPA 117" / "aqpa-117" -> "AQPA117"
 export const chaveDoCodigo = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-/** Letras seguidas de números, com espaço, hífen ou nada no meio. */
 const PADRAO_CODIGO = /([A-Za-z]{2,5})[\s_.-]*(\d{1,5})(?!\d)/g;
 
 export function candidatosDeCodigo(texto: string): { chave: string; trecho: string }[] {
@@ -23,16 +19,12 @@ export function candidatosDeCodigo(texto: string): { chave: string; trecho: stri
   return achados;
 }
 
-// ───────────── Leitura da pasta ─────────────
-
 export type ArquivoEncontrado = {
-  caminho: string; // caminho completo no computador
-  relativo: string; // caminho a partir da pasta escolhida (aparece no relatório)
-  nome: string; // nome do arquivo (guardado como "nome do certificado")
+  caminho: string;
+  relativo: string;
+  nome: string;
   ext: string;
-  /** true se está dentro de uma pasta "Obsoleto" (certificado de uma versão antiga). */
   antigo: boolean;
-  /** pastas entre a raiz e o arquivo, da mais próxima do arquivo para a mais distante */
   pastas: string[];
 };
 
@@ -51,7 +43,7 @@ export function listarCertificados(raiz: string): { arquivos: ArquivoEncontrado[
       }
       if (!item.isFile()) continue;
       if (IGNORAR_NOMES.has(item.name.toLowerCase()) || item.name.startsWith("~$")) continue;
-      if (!/certific/i.test(item.name)) continue; // análise crítica, histórico, planilhas etc. ficam de fora
+      if (!/certific/i.test(item.name)) continue;
 
       const relativo = path.relative(raiz, completo);
       const ext = path.extname(item.name).toLowerCase();
@@ -76,12 +68,10 @@ export function listarCertificados(raiz: string): { arquivos: ArquivoEncontrado[
   return { arquivos, ignorados };
 }
 
-// ───────────── Plano (o que será feito) ─────────────
-
 export type EquipamentoBanco = {
   id: string;
   codigo: string;
-  calibracaoId: string | null; // a calibração mais recente (a que aparece na tabela)
+  calibracaoId: string | null;
   temCertificado: boolean;
 };
 
@@ -108,7 +98,6 @@ export type Acao = {
   substituir: boolean;
 };
 
-/** Acha o equipamento do arquivo: primeiro pelo nome do arquivo, depois pelo nome das pastas. */
 function resolverCodigo(a: ArquivoEncontrado, existentes: Map<string, EquipamentoBanco[]>) {
   const origens = [a.nome, ...a.pastas.filter((p) => p.toLowerCase() !== "obsoleto")];
   let primeiroTrecho: string | null = null;
@@ -141,7 +130,6 @@ export function planejar(
     porChave.set(k, [...(porChave.get(k) ?? []), e]);
   }
 
-  // agrupa os arquivos por equipamento
   const grupos = new Map<string, { trecho: string; arquivos: ArquivoEncontrado[] }>();
   for (const a of arquivos) {
     const { chave, trecho } = resolverCodigo(a, porChave);
@@ -165,7 +153,7 @@ export function planejar(
     const donos = porChave.get(chave)!;
     const codigo = donos[0].codigo;
 
-    // 1) escolhe qual arquivo vale: os "atuais" (fora da pasta Obsoleto); sem nenhum, os antigos
+    // prefere os que não estão em Obsoleto
     const atuais = g.arquivos.filter((a) => !a.antigo);
     const candidatos = atuais.length > 0 ? atuais : g.arquivos;
 
@@ -193,7 +181,6 @@ export function planejar(
     }
     const escolhido = candidatos[0];
 
-    // 2) confere o equipamento no sistema
     if (donos.length > 1) {
       linhas.push({
         status: "CODIGO_REPETIDO_NO_SISTEMA",
@@ -241,15 +228,13 @@ export function planejar(
   return { acoes, linhas };
 }
 
-// ───────────── Relatório (CSV para abrir no Excel) ─────────────
-
 export function gerarCsv(linhas: Linha[]): string {
   const campo = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const ordem = [...linhas].sort(
     (a, b) => a.status.localeCompare(b.status) || a.codigo.localeCompare(b.codigo, "pt-BR") || a.arquivo.localeCompare(b.arquivo, "pt-BR")
   );
   const corpo = ordem.map((l) => [l.status, l.codigo, l.arquivo, l.detalhe].map(campo).join(";"));
-  // BOM + ponto e vírgula: o Excel em português abre com acentos e colunas certinhas
+  // BOM + ; pro Excel abrir com acento
   return "\uFEFF" + ["Situação;Código;Arquivo;Detalhe", ...corpo].join("\r\n") + "\r\n";
 }
 

@@ -5,7 +5,6 @@ const ACEITOS = ".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx";
 
 type CampoArquivoProps = {
   rotulo: string;
-  /** Nome do arquivo já guardado no servidor (null se não houver). */
   atual: string | null;
   novo: File | null;
   onNovo: (arquivo: File | null) => void;
@@ -14,7 +13,6 @@ type CampoArquivoProps = {
   erro?: string;
 };
 
-/** Anexo de um registro: mostra o arquivo atual, permite trocar ou remover. O envio acontece ao salvar o formulário. */
 export default function CampoArquivo({ rotulo, atual, novo, onNovo, remover, onRemover, erro }: CampoArquivoProps) {
   const aviso =
     novo && novo.size > TAMANHO_MAXIMO_MB * 1024 * 1024 ? `O arquivo passa de ${TAMANHO_MAXIMO_MB} MB e não será aceito.` : erro;

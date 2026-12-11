@@ -34,7 +34,6 @@ calibracoesRouter.delete("/calibracoes/:id", async (req, res) => {
   res.status(204).end();
 });
 
-// Certificado: POST/GET/DELETE /api/calibracoes/:id/certificado
 rotasDeArquivo(calibracoesRouter, {
   pasta: "calibracoes",
   colecao: "calibracoes",
