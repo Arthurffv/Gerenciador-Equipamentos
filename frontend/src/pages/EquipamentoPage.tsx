@@ -84,8 +84,6 @@ function Acoes({ rotulo, onEditar, onExcluir }: { rotulo: string; onEditar: () =
   );
 }
 
-// ───────────── Página: /equipamentos/:id ─────────────
-
 export default function EquipamentoPage() {
   const { id } = useParams();
   const { podeEditar } = useAuth();
@@ -109,7 +107,7 @@ export default function EquipamentoPage() {
     );
   }
 
-  const setorSlug = e.setor.toLowerCase(); // CAMPO -> campo
+  const setorSlug = e.setor.toLowerCase();
   const falha = (prefixo: string) => (err: unknown) =>
     setAviso({ tipo: "erro", texto: `${prefixo}: ${err instanceof Error ? err.message : "erro desconhecido"}` });
 
@@ -130,10 +128,9 @@ export default function EquipamentoPage() {
     if (avisoDeArquivo) setAviso({ tipo: "info", texto: avisoDeArquivo });
   };
 
-  const novo = (f: () => void) => (podeEditar ? f : undefined); // Leitor não vê "Novo ..."
+  const novo = (f: () => void) => (podeEditar ? f : undefined);
   const colunaAcoes = <T,>(coluna: Coluna<T>): Coluna<T>[] => (podeEditar ? [coluna] : []);
 
-  // ── colunas ──
   const colunasCalibracao: Coluna<CalibracaoDetalhe>[] = [
     { titulo: "Data", render: (c) => data(c.dataCalibracao) },
     { titulo: "Nº do certificado", render: (c) => txt(c.numeroCertificado) },

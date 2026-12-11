@@ -24,6 +24,6 @@ manutencoesRouter.put("/manutencoes/:id", async (req, res) => {
 });
 
 manutencoesRouter.delete("/manutencoes/:id", async (req, res) => {
-  await prisma.manutencao.delete({ where: { id: req.params.id } }); // P2025 -> 404 no tratador de erros
+  await prisma.manutencao.delete({ where: { id: req.params.id } });
   res.status(204).end();
 });

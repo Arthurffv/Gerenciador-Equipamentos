@@ -18,8 +18,6 @@ type Acoes = {
   excluir: (e: EquipamentoLinha) => void;
 };
 
-// ───────────── Colunas de cada aba (iguais às da planilha) ─────────────
-
 const nomeComLink = (e: EquipamentoLinha) => (
   <Link to={`/equipamentos/${e.id}`} className="font-medium text-brand hover:underline">
     {e.nome}
@@ -124,12 +122,10 @@ function textoParaBusca(e: EquipamentoLinha) {
   );
 }
 
-// ───────────── Página: /:setor/:aba ─────────────
-
 export default function SetorPage() {
   const { setor: setorSlug, aba: abaSlug } = useParams();
   const [busca, setBusca] = useState("");
-  // undefined = formulário fechado; null = novo equipamento; objeto = editando
+  // undefined = fechado, null = novo
   const [formulario, setFormulario] = useState<EquipamentoBase | null | undefined>(undefined);
   const [aviso, setAviso] = useState<string | null>(null);
 

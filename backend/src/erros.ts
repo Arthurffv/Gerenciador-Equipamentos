@@ -12,7 +12,6 @@ export class HttpError extends Error {
   }
 }
 
-/** Último middleware: transforma qualquer erro numa resposta JSON { erro, detalhes? }. */
 export const tratarErros: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ erro: err.message });
@@ -37,7 +36,7 @@ export const tratarErros: ErrorRequestHandler = (err, _req, res, _next) => {
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === "P2002") {
-      const alvo = JSON.stringify(err.meta ?? {}); // o campo repetido vem em formatos diferentes conforme o motor do Prisma
+      const alvo = JSON.stringify(err.meta ?? {});
       res.status(409).json({
         erro: alvo.includes("email")
           ? "Já existe um usuário com esse e-mail"
@@ -51,7 +50,6 @@ export const tratarErros: ErrorRequestHandler = (err, _req, res, _next) => {
     }
   }
 
-  // Erros do próprio Express (ex.: JSON malformado no corpo da requisição)
   if (typeof err?.status === "number" && err.status >= 400 && err.status < 500) {
     res.status(err.status).json({ erro: err.type === "entity.parse.failed" ? "JSON inválido" : "Requisição inválida" });
     return;

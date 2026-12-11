@@ -6,13 +6,12 @@ import type { useEnvio } from "../../hooks/useEnvio";
 type FormularioModalProps = {
   titulo: string;
   onFechar: () => void;
-  /** Roda ao enviar o formulário. Se lançar erro, ele aparece no modal e o modal continua aberto. */
+  // se lançar erro, mostra no modal
   onEnviar: () => Promise<void>;
   envio: ReturnType<typeof useEnvio>;
   children: ReactNode;
 };
 
-/** Modal com formulário em duas colunas, erro geral e botões Cancelar / Salvar. */
 export default function FormularioModal({ titulo, onFechar, onEnviar, envio, children }: FormularioModalProps) {
   return (
     <Modal titulo={titulo} onFechar={onFechar}>

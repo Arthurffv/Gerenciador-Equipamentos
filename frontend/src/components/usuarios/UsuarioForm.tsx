@@ -6,7 +6,7 @@ import FormularioModal from "../ui/FormularioModal";
 import { CampoSelect, CampoTexto } from "../ui/Campos";
 
 type Props = {
-  /** null = novo usuário */
+  // null = novo
   inicial: UsuarioAdm | null;
   onFechar: () => void;
   onSalvo: () => void;

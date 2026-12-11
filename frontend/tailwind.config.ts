@@ -6,7 +6,7 @@ export default {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#0a5cab", // azul da sidebar / títulos
+          DEFAULT: "#0a5cab",
           dark: "#084a8a",
           light: "#1f73c4",
           active: "#0b4f95",

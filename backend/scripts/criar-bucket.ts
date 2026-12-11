@@ -1,7 +1,6 @@
 import { Client } from "minio";
 
-// Cria o bucket de certificados no MinIO, se ainda não existir.
-// Uso (dentro da pasta backend):  npx tsx scripts/criar-bucket.ts
+// uso: npx tsx scripts/criar-bucket.ts
 
 const bucket = process.env.MINIO_BUCKET ?? "certificados";
 

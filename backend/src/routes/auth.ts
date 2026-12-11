@@ -13,7 +13,7 @@ authRouter.post("/login", async (req, res) => {
   verificarTentativas(chave);
 
   const usuario = await prisma.usuario.findUnique({ where: { email } });
-  // Confere a senha mesmo se o e-mail não existe: o tempo de resposta não revela quais e-mails são cadastrados.
+  // compara a senha mesmo sem usuário, pra não dar pra descobrir e-mail pelo tempo de resposta
   const senhaCorreta = await conferirSenha(senha, usuario?.senhaHash ?? (await hashFalso));
 
   if (!usuario || !usuario.ativo || !senhaCorreta) {
@@ -32,7 +32,6 @@ authRouter.post("/logout", (_req, res) => {
   res.status(204).end();
 });
 
-/** Quem está logado (o frontend chama ao abrir a página para saber se há sessão). */
 authRouter.get("/eu", exigirLogin, (req, res) => {
   res.json(req.usuario);
 });

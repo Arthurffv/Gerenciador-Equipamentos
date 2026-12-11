@@ -15,7 +15,6 @@ export default function App() {
         <Routes>
           <Route path="login" element={<LoginPage />} />
 
-          {/* Tudo abaixo exige login */}
           <Route element={<RotaProtegida />}>
             <Route element={<Layout />}>
               <Route index element={<DashboardPage />} />

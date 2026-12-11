@@ -1,8 +1,3 @@
-/**
- * Regras de situação (Vencido / À vencer / Não vencido...), calculadas a partir
- * das datas e da data de hoje. Assim não dependemos do que foi digitado na planilha.
- */
-
 export type SituacaoPrazo =
   | "VENCIDO"
   | "A_VENCER"
@@ -11,12 +6,11 @@ export type SituacaoPrazo =
   | "NAO_PRECISA"
   | "OBSOLETO";
 
-/** Faltando até X dias para a data, o item aparece como "À vencer". */
 export const DIAS_PARA_A_VENCER = 30;
 
 const DIA_MS = 86_400_000;
 
-/** Soma meses sem estourar o mês: 31/01 + 1 mês = 28/02 (e não 03/03). Um prazo a mais seria um risco de conformidade. */
+// 31/01 + 1 mês = 28/02, não 03/03
 function adicionarMeses(data: Date, meses: number): Date {
   const ano = data.getUTCFullYear();
   const mes = data.getUTCMonth() + meses;
@@ -24,7 +18,7 @@ function adicionarMeses(data: Date, meses: number): Date {
   return new Date(Date.UTC(ano, mes, Math.min(data.getUTCDate(), ultimoDiaDoMes)));
 }
 
-// "Hoje" vale no fuso da empresa, não no do servidor: um servidor em UTC viraria o dia às 21h de Brasília.
+// usa o fuso da empresa, não o do servidor
 const FUSO = process.env.FUSO_HORARIO ?? "America/Sao_Paulo";
 const formatadorDeDia = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -33,7 +27,7 @@ function hojeEmUTC(base: Date): number {
   return Date.UTC(ano, mes - 1, dia);
 }
 
-/** Dias entre hoje e a data (negativo = já passou). */
+// negativo = já venceu
 export function diasAte(data: Date, base: Date = new Date()): number {
   return Math.floor((data.getTime() - hojeEmUTC(base)) / DIA_MS);
 }
@@ -49,7 +43,6 @@ export function situacaoPorData(
   return "NAO_VENCIDO";
 }
 
-/** Usa a "próxima data" da planilha; se faltar, calcula (última data + intervalo em meses). */
 export function proximaData(
   ultima: Date | null,
   proxima: Date | null,

@@ -7,8 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ───────────── Enums ─────────────
-
 enum Setor {
   CAMPO
   LABORATORIO
@@ -44,14 +42,12 @@ enum TipoManutencao {
   CORRETIVA
 }
 
-// ───────────── Equipamento (aba "PLANILHA GERAL") ─────────────
-
 model Equipamento {
   id               String            @id @default(uuid())
   setor            Setor
-  codigo           String // ex.: AQAN 003 (único dentro do setor)
-  nome             String // coluna "Equipamento" (tipo: Anemômetro, Autoclave...)
-  amostrador       String? // coluna "Amostrador"
+  codigo           String // único por setor
+  nome             String
+  amostrador       String?
   numeroSerie      String?           @map("numero_serie")
   modelo           String?
   fabricante       String?
@@ -72,9 +68,6 @@ model Equipamento {
   @@map("equipamentos")
 }
 
-// ───────────── Histórico ─────────────
-
-// Aba "PLANILHA CALIBRAÇÃO"
 model Calibracao {
   id            String      @id @default(uuid())
   equipamentoId String      @map("equipamento_id")
@@ -92,10 +85,9 @@ model Calibracao {
   resultado         ResultadoCalibracao?
   observacoes       String?
 
-  // Certificado no MinIO: guarde a CHAVE do objeto e gere URL assinada sob demanda.
   certificadoKey  String? @map("certificado_key")
   certificadoNome String? @map("certificado_nome")
-  certificadoUrl  String? @map("certificado_url") // sem uso: a URL assinada é gerada na hora, a partir da chave
+  certificadoUrl  String? @map("certificado_url") // não usado
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -104,7 +96,6 @@ model Calibracao {
   @@map("calibracoes")
 }
 
-// Aba "PLANILHA DE MANUTENÇÃO"
 model Manutencao {
   id            String      @id @default(uuid())
   equipamentoId String      @map("equipamento_id")
@@ -136,7 +127,6 @@ model AnaliseCritica {
   conforme       Boolean  @default(true)
   acaoNecessaria String?  @map("acao_necessaria")
 
-  // Documento da análise crítica no MinIO (mesma ideia do certificado da calibração).
   arquivoKey  String? @map("arquivo_key") 
   arquivoNome String? @map("arquivo_nome")
 
@@ -145,8 +135,6 @@ model AnaliseCritica {
   @@index([equipamentoId, dataAnalise(sort: Desc)])
   @@map("analises_criticas")
 }
-
-// ───────────── Acesso ───────────── 
 
 model Usuario {  
 id        String       @id @default(uuid())

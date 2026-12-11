@@ -9,7 +9,6 @@ import { useFecharFora } from "../../hooks/useFecharFora";
 
 const rotuloSetor = (slug: string) => setores.find((s) => s.slug === slug)?.label ?? slug;
 
-/** Busca em todos os setores (nome, código, série, modelo, fabricante); abre o equipamento escolhido. */
 export default function BuscaGlobal() {
   const navegar = useNavigate();
   const raiz = useRef<HTMLDivElement>(null);
@@ -49,7 +48,7 @@ export default function BuscaGlobal() {
           }}
           onFocus={() => setAberto(true)}
           onKeyDown={async (e) => {
-            // Enter busca na hora (sem esperar o atraso da digitação) e abre o primeiro resultado
+            // enter abre o primeiro resultado
             if (e.key !== "Enter" || limpo.length < 2) return;
             const resultados = await buscarPorTexto(limpo).catch(() => []);
             if (resultados[0]) ir(resultados[0].id);

@@ -5,7 +5,7 @@ type StatusCardProps = {
   label: string;
   value: number;
   icon: LucideIcon;
-  className: string; // cor de fundo e do texto
+  className: string;
 };
 
 function StatusCard({ label, value, icon: Icon, className }: StatusCardProps) {
@@ -18,7 +18,6 @@ function StatusCard({ label, value, icon: Icon, className }: StatusCardProps) {
   );
 }
 
-/** Quatro cartões (Em dia, À vencer, Vencidos, Sem registro) para calibração ou manutenção. */
 export default function StatusCards({ titulo, contagem }: { titulo: string; contagem: Contagem }) {
   const naoSeAplica = contagem.NAO_PRECISA + contagem.OBSOLETO;
   return (

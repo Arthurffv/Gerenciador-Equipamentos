@@ -17,7 +17,6 @@ type Props = {
   equipamentoId: string;
   inicial: AnaliseDetalhe | null;
   onFechar: () => void;
-  /** `aviso` vem preenchido se a análise foi salva mas o arquivo falhou. */
   onSalvo: (aviso?: string) => void;
 };
 

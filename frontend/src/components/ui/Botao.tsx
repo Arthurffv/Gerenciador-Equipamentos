@@ -19,7 +19,6 @@ export default function Botao({ variante = "primario", className = "", type = "b
   );
 }
 
-/** Botão pequeno só com ícone (ações nas linhas das tabelas). */
 export function BotaoIcone({ rotulo, className = "", ...resto }: ButtonHTMLAttributes<HTMLButtonElement> & { rotulo: string }) {
   return (
     <button

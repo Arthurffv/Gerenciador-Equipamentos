@@ -10,8 +10,6 @@ export const sairDaApi = () => requisicao("POST", "/api/auth/logout");
 export const buscarSessao = (signal?: AbortSignal) => requisicao<Sessao>("GET", "/api/auth/eu", undefined, signal);
 export const trocarSenha = (senhaAtual: string, novaSenha: string) => requisicao("PUT", "/api/auth/senha", { senhaAtual, novaSenha });
 
-// ───────────── Gestão de usuários (só administrador) ─────────────
-
 export type UsuarioAdm = Sessao & { ativo: boolean; ultimoAcesso: string | null };
 export type UsuarioDados = { nome: string; email: string; papel: Papel; senha?: string; ativo?: boolean };
 

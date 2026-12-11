@@ -6,8 +6,6 @@ export type StatusEquipamento = "USO" | "FORA_DE_USO" | "MANUTENCAO" | "OBSOLETO
 export type ResultadoCalibracao = "APROVADA" | "APROVADA_COM_RESTRICAO" | "REPROVADA";
 export type TipoManutencao = "PREVENTIVA" | "CORRETIVA";
 
-// ───────────── Equipamento ─────────────
-
 export type EquipamentoDados = {
   codigo: string;
   nome: string;
@@ -23,7 +21,6 @@ export type EquipamentoDados = {
 
 export type EquipamentoBase = EquipamentoDados & { id: string; setor: "CAMPO" | "LABORATORIO" | "VIDRARIAS" };
 
-/** Uma linha das tabelas por setor (Geral / Calibração / Manutenção). */
 export type EquipamentoLinha = EquipamentoBase & {
   situacaoCalibracao: Situacao;
   situacaoManutencao: Situacao;
@@ -32,7 +29,7 @@ export type EquipamentoLinha = EquipamentoBase & {
     numeroCertificado: string | null;
     escala: string | null;
     faixaCalibracao: string | null;
-    dataCalibracao: string | null; // "2026-05-04"
+    dataCalibracao: string | null;
     intervaloMeses: number | null;
     proximaCalibracao: string | null;
     erroMaximo: string | null;
@@ -45,8 +42,6 @@ export type EquipamentoLinha = EquipamentoBase & {
     proximaManutencao: string | null;
   } | null;
 };
-
-// ───────────── Histórico (tela de detalhe) ─────────────
 
 export type CalibracaoDados = {
   numeroCertificado: string | null;
@@ -63,7 +58,7 @@ export type CalibracaoDados = {
 };
 export type CalibracaoDetalhe = CalibracaoDados & {
   id: string;
-  proximaCalibracaoPrevista: string | null; // gravada ou calculada (data + intervalo)
+  proximaCalibracaoPrevista: string | null;
   certificadoNome: string | null;
 };
 
@@ -94,8 +89,6 @@ export type EquipamentoDetalhe = EquipamentoBase & {
   manutencoes: ManutencaoDetalhe[];
   analisesCriticas: AnaliseDetalhe[];
 };
-
-// ───────────── Chamadas ─────────────
 
 export const buscarEquipamentos = (setor: string, signal?: AbortSignal) =>
   requisicao<EquipamentoLinha[]>("GET", `/api/setores/${setor}/equipamentos`, undefined, signal);

@@ -4,7 +4,6 @@ import { useEnvio } from "../../hooks/useEnvio";
 import FormularioModal from "../ui/FormularioModal";
 import { CampoTexto } from "../ui/Campos";
 
-/** Cada pessoa troca a própria senha (precisa informar a atual). */
 export default function SenhaForm({ onFechar }: { onFechar: () => void }) {
   const envio = useEnvio();
   const [atual, setAtual] = useState("");

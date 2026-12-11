@@ -1,17 +1,10 @@
-import "../src/config"; // carrega o .env
+import "../src/config";
 import readline from "node:readline/promises";
 import { PrismaClient } from "@prisma/client";
 import { gerarHash } from "../src/senha";
 
-/**
- * Cria o primeiro administrador (ou recupera o acesso de um existente).
- *
- * Uso (dentro da pasta backend):
- *   npm run admin -- "Seu Nome" voce@empresa.com "uma-senha-forte"
- *   npm run admin            (pergunta o que faltar)
- *
- * Se o e-mail já existir, ele vira ADMIN, é reativado e a senha é redefinida.
- */
+// uso: npm run admin -- "Nome" email senha
+// se o e-mail já existir, vira ADMIN e a senha é trocada
 async function main() {
   const [nomeArg, emailArg, senhaArg] = process.argv.slice(2);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });

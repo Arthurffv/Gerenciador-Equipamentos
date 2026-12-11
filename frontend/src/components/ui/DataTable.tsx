@@ -11,7 +11,6 @@ type DataTableProps<T> = {
   linhas: T[];
   chave: (linha: T) => string;
   vazio?: string;
-  /** Classes de altura máxima da área rolável (padrão: 62% da tela). */
   altura?: string;
 };
 

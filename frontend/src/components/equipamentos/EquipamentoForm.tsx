@@ -6,9 +6,8 @@ import FormularioModal from "../ui/FormularioModal";
 import { CampoSelect, CampoTexto, CampoTextarea } from "../ui/Campos";
 
 type Props = {
-  /** slug do setor (campo, laboratorio, vidrarias), usado ao criar */
   setor: string;
-  /** null = novo equipamento */
+  // null = novo
   inicial: EquipamentoBase | null;
   onFechar: () => void;
   onSalvo: () => void;

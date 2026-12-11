@@ -1,4 +1,4 @@
-import "../src/config"; // carrega o .env
+import "../src/config";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
@@ -7,18 +7,8 @@ import { PrismaClient } from "@prisma/client";
 import { removerArquivos } from "../src/storage";
 import { lerArquivo, type SetorChave } from "./lib/lerPlanilha";
 
-/**
- * Importa as planilhas FOR 0042 (Campo, Laboratório, Vidrarias) para o banco.
- *
- * Uso (dentro da pasta backend):
- *   npx tsx scripts/importar-planilhas.ts --dry          -> só lê e mostra o relatório
- *   npx tsx scripts/importar-planilhas.ts                -> MESCLA: adiciona só os equipamentos novos
- *   npx tsx scripts/importar-planilhas.ts --substituir   -> APAGA o setor e importa de novo (pede confirmação)
- *
- * Por padrão nada que já está no banco é alterado: equipamentos cujo código já existe no
- * setor são pulados (com todo o histórico, certificados e análises que tiverem).
- * --substituir é para recomeçar do zero e remove também os arquivos do MinIO.
- */
+// uso: npx tsx scripts/importar-planilhas.ts [--dry] [--substituir]
+// sem --substituir só adiciona equipamento novo; com ele apaga o setor e importa tudo de novo
 
 const PASTA = path.resolve(process.cwd(), "dados");
 const dry = process.argv.includes("--dry");
@@ -72,7 +62,6 @@ async function main() {
 
     if (!prisma) continue;
 
-    // Modo padrão (mesclar): só entra o que ainda não existe no setor. Com --substituir, entra tudo.
     const existentes = substituir
       ? new Set<string>()
       : new Set((await prisma.equipamento.findMany({ where: { setor: alvo.setor }, select: { codigo: true } })).map((e) => e.codigo));
@@ -83,7 +72,6 @@ async function main() {
 
     const idPorCodigo = new Map(novos.map((e) => [e.codigo, randomUUID()]));
 
-    // Com --substituir, anota os arquivos do MinIO que vão ficar sem dono
     const arquivosParaApagar = substituir
       ? await Promise.all([
           prisma.calibracao.findMany({ where: { equipamento: { setor: alvo.setor } }, select: { certificadoKey: true } }),

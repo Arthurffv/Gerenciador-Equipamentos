@@ -11,10 +11,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     buscarSessao(controle.signal)
       .then((usuario) => setEstado({ usuario, carregando: false }))
       .catch((e: Error) => {
-        if (e.name !== "AbortError") setEstado({ usuario: null, carregando: false }); // sem sessão: mostra o login
+        if (e.name !== "AbortError") setEstado({ usuario: null, carregando: false });
       });
 
-    // Sessão caiu no meio do uso (expirou, usuário desativado): volta para o login
     definirAoNaoAutorizado(() => setEstado({ usuario: null, carregando: false }));
     return () => {
       controle.abort();

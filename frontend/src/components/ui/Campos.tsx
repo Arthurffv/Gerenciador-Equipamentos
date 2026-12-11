@@ -3,7 +3,6 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 export const entrada =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
 
-/** Atributos que o controle recebe para ficar ligado ao rótulo, à dica e ao erro. */
 type PropsControle = { id: string; "aria-invalid": boolean; "aria-describedby": string | undefined };
 
 type CampoProps = {
@@ -15,10 +14,6 @@ type CampoProps = {
   children: (controle: PropsControle) => ReactNode;
 };
 
-/**
- * Rótulo + controle + dica/erro. O rótulo contém só o nome do campo; a dica e o erro
- * ficam fora dele e são lidos como descrição (aria-describedby).
- */
 export function Campo({ rotulo, erro, dica, obrigatorio, className = "", children }: CampoProps) {
   const id = useId();
   const idMensagem = `${id}-msg`;

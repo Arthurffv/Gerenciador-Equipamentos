@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ErroApi } from "../api/cliente";
 
-/** Estado de um envio de formulário: "salvando", erro geral e erros por campo vindos da API. */
 export function useEnvio() {
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);

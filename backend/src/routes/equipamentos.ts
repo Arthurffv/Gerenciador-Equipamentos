@@ -12,11 +12,6 @@ import { equipamentosComUltimos, maisRecentePrimeiro } from "../consultas";
 export const equipamentosRouter = Router();
 equipamentosRouter.param("id", validarId);
 
-/**
- * Lista os equipamentos de um setor, já com a última calibração, a última
- * manutenção e as situações (vencido / à vencer...) calculadas.
- * Uma única resposta alimenta as 3 abas: Geral, Calibração e Manutenção.
- */
 equipamentosRouter.get("/setores/:setor/equipamentos", async (req, res) => {
   const setor = setorDoSlug(req.params.setor);
 
@@ -61,7 +56,6 @@ equipamentosRouter.post("/setores/:setor/equipamentos", async (req, res) => {
   res.status(201).json(serializarEquipamentoBase(criado));
 });
 
-/** Equipamento + histórico completo (calibrações, manutenções e análises críticas). */
 equipamentosRouter.get("/equipamentos/:id", async (req, res) => {
   const e = await prisma.equipamento.findUnique({
     where: { id: req.params.id },
@@ -75,14 +69,13 @@ equipamentosRouter.get("/equipamentos/:id", async (req, res) => {
   res.json(serializarDetalhe(e));
 });
 
-// O setor não muda depois de criado (o código é único dentro do setor).
+// setor não pode ser alterado
 equipamentosRouter.put("/equipamentos/:id", async (req, res) => {
   const dados = equipamentoAtualizar.parse(req.body);
   const atualizado = await prisma.equipamento.update({ where: { id: req.params.id }, data: dados });
   res.json(serializarEquipamentoBase(atualizado));
 });
 
-/** Apaga o equipamento, todo o histórico (cascata no banco) e os arquivos no MinIO. */
 equipamentosRouter.delete("/equipamentos/:id", async (req, res) => {
   const e = await prisma.equipamento.findUnique({
     where: { id: req.params.id },
